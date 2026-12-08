@@ -24,7 +24,9 @@ const hitungEstimasiCicilan = (harga, dpPercent = 25, tenorTahun = 4) => {
 };
 
 function bukaWhatsApp(pesan) {
-  const url = `https://wa.me/${SHOWROOM_CONFIG.nomorWA}?text=${encodeURIComponent(pesan)}`;
+  // Membersihkan tanda '+' atau spasi otomatis agar URL wa.me selalu valid
+  const nomorBersih = SHOWROOM_CONFIG.nomorWA.replace(/[^0-9]/g, "");
+  const url = `https://wa.me/${nomorBersih}?text=${encodeURIComponent(pesan)}`;
   window.open(url, "_blank");
 }
 
@@ -47,13 +49,17 @@ document.getElementById("footer-phone").textContent =
   SHOWROOM_CONFIG.nomorTampil;
 document.getElementById("year-now").textContent = new Date().getFullYear();
 
-// Fallback jika gambar hero gagal dimuat
+// Fallback jika gambar hero atau modal gagal dimuat
 const heroImg = document.getElementById("hero-img");
 heroImg.addEventListener("error", () => {
   heroImg.src = `https://placehold.co/800x500/1e293b/ffffff?text=${encodeURIComponent(SHOWROOM_CONFIG.namaShowroom)}`;
 });
 
-// Fallback jika gambar kartu katalog gagal dimuat (pakai capture phase)
+const modalImg = document.getElementById("modal-img");
+modalImg.addEventListener("error", () => {
+  modalImg.src = "https://placehold.co/800x500/0f172a/ffffff?text=Foto+Mobil";
+});
+
 document.getElementById("car-grid").addEventListener(
   "error",
   (e) => {
@@ -125,7 +131,7 @@ function renderKatalog() {
         </div>
         <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
           <div>
-            <h3 class="open-detail-trigger font-extrabold text-lg text-primary hover:text-accent cursor-pointer transition" data-id="${car.id}">${car.nama}</h3>
+            <h3 class="open-detail-trigger font-extrabold text-lg text-primary hover:text-accent cursor-pointer transition line-clamp-2" data-id="${car.id}">${car.nama}</h3>
             <div class="flex items-center gap-3 text-xs text-slate-500 mt-2">
               <span>📅 ${car.tahun}</span>
               <span>•</span>
@@ -156,7 +162,6 @@ function renderKatalog() {
     .join("");
 }
 
-// Event delegation untuk klik detail atau tombol WA di dalam kartu mobil
 carGrid.addEventListener("click", (e) => {
   const detailBtn = e.target.closest(".open-detail-trigger");
   const waBtn = e.target.closest(".card-wa-trigger");
@@ -213,9 +218,75 @@ document.getElementById("reset-filter-btn").addEventListener("click", () => {
 });
 
 // =========================================================
-// 5. MODAL DETAIL UNIT
+// 5. MODAL DETAIL UNIT (DENGAN FORMATTER DESKRIPSI PROFESIONAL)
 // =========================================================
 const modal = document.getElementById("car-modal");
+
+function renderDeskripsiModal(rawDesc) {
+  const container = document.getElementById("modal-desc");
+  container.innerHTML = "";
+
+  if (!rawDesc || !rawDesc.trim()) {
+    container.classList.add("hidden");
+    return;
+  }
+  container.classList.remove("hidden");
+
+  let text = rawDesc.trim();
+  let judul = "Kondisi & Kelengkapan Unit";
+
+  // Jika deskripsi diawali judul sebelum titik dua (contoh: "Kondisi mobil siap pakai: ...")
+  const colonIdx = text.indexOf(":");
+  if (colonIdx > 0 && colonIdx < 45) {
+    judul = text.slice(0, colonIdx).trim();
+    text = text.slice(colonIdx + 1).trim();
+  }
+
+  // Render judul kecil
+  const titleEl = document.createElement("p");
+  titleEl.className =
+    "text-[11px] font-bold text-primary uppercase tracking-wider mb-2.5";
+  titleEl.textContent = judul;
+  container.appendChild(titleEl);
+
+  // Pecah teks berdasarkan koma, titik koma, atau baris baru
+  const items = text
+    .split(/[\n;,]+/)
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+
+  if (items.length >= 3) {
+    // Tampilkan sebagai grid checklist 2 kolom yang rapi
+    const grid = document.createElement("div");
+    grid.className = "grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2";
+
+    items.forEach((item) => {
+      const row = document.createElement("div");
+      row.className =
+        "flex items-start gap-2 text-xs sm:text-sm text-slate-600";
+
+      const check = document.createElement("span");
+      check.className = "text-green-600 font-extrabold shrink-0";
+      check.textContent = "✓";
+
+      const label = document.createElement("span");
+      label.className = "leading-snug";
+      label.textContent = item;
+
+      row.appendChild(check);
+      row.appendChild(label);
+      grid.appendChild(row);
+    });
+
+    container.appendChild(grid);
+  } else {
+    // Jika hanya 1-2 kalimat singkat, tampilkan sebagai paragraf rapi
+    const p = document.createElement("p");
+    p.className = "text-xs sm:text-sm text-slate-600 leading-relaxed";
+    p.textContent = text;
+    container.appendChild(p);
+  }
+}
 
 function bukaModal(id) {
   const car = CARS_DATA.find((c) => c.id === id);
@@ -230,7 +301,8 @@ function bukaModal(id) {
   document.getElementById("modal-km").textContent = car.km;
   document.getElementById("modal-trans").textContent = car.transmisi;
   document.getElementById("modal-tax").textContent = car.pajak;
-  document.getElementById("modal-desc").textContent = car.deskripsi;
+
+  renderDeskripsiModal(car.deskripsi);
 
   document.getElementById("modal-wa-btn").onclick = () => {
     bukaWhatsApp(
@@ -249,10 +321,12 @@ function bukaModal(id) {
   };
 
   modal.classList.remove("hidden");
+  document.body.classList.add("overflow-hidden"); // Kunci scroll halaman belakang
 }
 
 function tutupModal() {
   modal.classList.add("hidden");
+  document.body.classList.remove("overflow-hidden");
 }
 
 document
@@ -261,6 +335,12 @@ document
 
 modal.addEventListener("click", (e) => {
   if (e.target === modal) tutupModal();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+    tutupModal();
+  }
 });
 
 // =========================================================
