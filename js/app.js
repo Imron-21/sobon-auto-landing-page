@@ -13,7 +13,7 @@ const formatRupiah = (angka) => {
 const hitungEstimasiCicilan = (harga, dpPercent = 25, tenorTahun = 4) => {
   const dpNominal = harga * (dpPercent / 100);
   const pokokHutang = harga - dpNominal;
-  const bungaPerTahun = 0.085; // Estimasi bunga flat 8.5% / tahun
+  const bungaPerTahun = 0.085;
   const totalBunga = pokokHutang * bungaPerTahun * tenorTahun;
   const cicilanBulan = (pokokHutang + totalBunga) / (tenorTahun * 12);
   return {
@@ -24,7 +24,6 @@ const hitungEstimasiCicilan = (harga, dpPercent = 25, tenorTahun = 4) => {
 };
 
 function bukaWhatsApp(pesan) {
-  // Membersihkan tanda '+' atau spasi otomatis agar URL wa.me selalu valid
   const nomorBersih = SHOWROOM_CONFIG.nomorWA.replace(/[^0-9]/g, "");
   const url = `https://wa.me/${nomorBersih}?text=${encodeURIComponent(pesan)}`;
   window.open(url, "_blank");
@@ -49,7 +48,6 @@ document.getElementById("footer-phone").textContent =
   SHOWROOM_CONFIG.nomorTampil;
 document.getElementById("year-now").textContent = new Date().getFullYear();
 
-// Fallback jika gambar hero atau modal gagal dimuat
 const heroImg = document.getElementById("hero-img");
 heroImg.addEventListener("error", () => {
   heroImg.src = `https://placehold.co/800x500/1e293b/ffffff?text=${encodeURIComponent(SHOWROOM_CONFIG.namaShowroom)}`;
@@ -178,7 +176,6 @@ carGrid.addEventListener("click", (e) => {
   }
 });
 
-// Filter Buttons
 document.querySelectorAll(".filter-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-btn").forEach((b) => {
@@ -203,13 +200,11 @@ document.querySelectorAll(".filter-btn").forEach((btn) => {
   });
 });
 
-// Search Input
 document.getElementById("search-input").addEventListener("input", (e) => {
   searchQuery = e.target.value;
   renderKatalog();
 });
 
-// Reset Filter Button
 document.getElementById("reset-filter-btn").addEventListener("click", () => {
   activeCategory = "Semua";
   searchQuery = "";
@@ -218,9 +213,80 @@ document.getElementById("reset-filter-btn").addEventListener("click", () => {
 });
 
 // =========================================================
-// 5. MODAL DETAIL UNIT (DENGAN FORMATTER DESKRIPSI PROFESIONAL)
+// 5. MODAL DETAIL UNIT & IMAGE SLIDER MULTI-FOTO
 // =========================================================
 const modal = document.getElementById("car-modal");
+let currentGallery = [];
+let currentSlideIndex = 0;
+
+function renderModalSlide() {
+  const sliderControls = document.getElementById("modal-slider-controls");
+  const dotsContainer = document.getElementById("modal-dots");
+  const counterEl = document.getElementById("modal-photo-counter");
+
+  modalImg.src = currentGallery[currentSlideIndex];
+
+  if (currentGallery.length <= 1) {
+    sliderControls.classList.add("hidden");
+    return;
+  }
+
+  sliderControls.classList.remove("hidden");
+  counterEl.textContent = `${currentSlideIndex + 1} / ${currentGallery.length}`;
+
+  dotsContainer.innerHTML = "";
+  currentGallery.forEach((_, idx) => {
+    const dot = document.createElement("button");
+    dot.ariaLabel = `Lihat foto ${idx + 1}`;
+    dot.className =
+      idx === currentSlideIndex
+        ? "w-4 h-2 rounded-full bg-white transition-all"
+        : "w-2 h-2 rounded-full bg-white/50 hover:bg-white/80 transition-all";
+    dot.addEventListener("click", () => {
+      currentSlideIndex = idx;
+      renderModalSlide();
+    });
+    dotsContainer.appendChild(dot);
+  });
+}
+
+function geserSlide(arah) {
+  if (currentGallery.length <= 1) return;
+  currentSlideIndex =
+    (currentSlideIndex + arah + currentGallery.length) % currentGallery.length;
+  renderModalSlide();
+}
+
+document.getElementById("modal-prev-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  geserSlide(-1);
+});
+
+document.getElementById("modal-next-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  geserSlide(1);
+});
+
+// Dukungan swipe jari kiri/kanan di HP pada foto modal
+let touchStartX = 0;
+const imgWrapper = document.getElementById("modal-img-wrapper");
+imgWrapper.addEventListener(
+  "touchstart",
+  (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+  },
+  { passive: true },
+);
+imgWrapper.addEventListener(
+  "touchend",
+  (e) => {
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(diff) > 40) {
+      geserSlide(diff < 0 ? 1 : -1);
+    }
+  },
+  { passive: true },
+);
 
 function renderDeskripsiModal(rawDesc) {
   const container = document.getElementById("modal-desc");
@@ -235,28 +301,24 @@ function renderDeskripsiModal(rawDesc) {
   let text = rawDesc.trim();
   let judul = "Kondisi & Kelengkapan Unit";
 
-  // Jika deskripsi diawali judul sebelum titik dua (contoh: "Kondisi mobil siap pakai: ...")
   const colonIdx = text.indexOf(":");
   if (colonIdx > 0 && colonIdx < 45) {
     judul = text.slice(0, colonIdx).trim();
     text = text.slice(colonIdx + 1).trim();
   }
 
-  // Render judul kecil
   const titleEl = document.createElement("p");
   titleEl.className =
     "text-[11px] font-bold text-primary uppercase tracking-wider mb-2.5";
   titleEl.textContent = judul;
   container.appendChild(titleEl);
 
-  // Pecah teks berdasarkan koma, titik koma, atau baris baru
   const items = text
     .split(/[\n;,]+/)
     .map((item) => item.trim())
     .filter((item) => item.length > 0);
 
   if (items.length >= 3) {
-    // Tampilkan sebagai grid checklist 2 kolom yang rapi
     const grid = document.createElement("div");
     grid.className = "grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2";
 
@@ -280,7 +342,6 @@ function renderDeskripsiModal(rawDesc) {
 
     container.appendChild(grid);
   } else {
-    // Jika hanya 1-2 kalimat singkat, tampilkan sebagai paragraf rapi
     const p = document.createElement("p");
     p.className = "text-xs sm:text-sm text-slate-600 leading-relaxed";
     p.textContent = text;
@@ -292,7 +353,14 @@ function bukaModal(id) {
   const car = CARS_DATA.find((c) => c.id === id);
   if (!car) return;
 
-  document.getElementById("modal-img").src = car.gambar;
+  // Gunakan array 'galeri' jika ada, atau fallback ke 1 foto 'gambar'
+  currentGallery =
+    Array.isArray(car.galeri) && car.galeri.length > 0
+      ? car.galeri
+      : [car.gambar];
+  currentSlideIndex = 0;
+  renderModalSlide();
+
   document.getElementById("modal-badge").textContent = car.status;
   document.getElementById("modal-category").textContent = car.kategori;
   document.getElementById("modal-title").textContent = car.nama;
@@ -321,7 +389,7 @@ function bukaModal(id) {
   };
 
   modal.classList.remove("hidden");
-  document.body.classList.add("overflow-hidden"); // Kunci scroll halaman belakang
+  document.body.classList.add("overflow-hidden");
 }
 
 function tutupModal() {
@@ -338,9 +406,10 @@ modal.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !modal.classList.contains("hidden")) {
-    tutupModal();
-  }
+  if (modal.classList.contains("hidden")) return;
+  if (e.key === "Escape") tutupModal();
+  if (e.key === "ArrowLeft") geserSlide(-1);
+  if (e.key === "ArrowRight") geserSlide(1);
 });
 
 // =========================================================

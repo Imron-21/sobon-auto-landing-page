@@ -23,7 +23,14 @@ const CARS_DATA = [
     harga: 118000000,
     status: "Unit Terlaris",
     gambar: "assets/images/Alphard.jpg",
-
+    galeri: [
+      "assets/images/satu.jpg",
+      "assets/images/dua.jpg",
+      "assets/images/tiga.jpg",
+      "assets/images/empat.jpg",
+      "assets/images/lima.jpg",
+      "assets/images/enam.jpg",
+    ],
     deskripsi:
       " Kondisi mobil siap pakai: Surat lengkap Stnk Bpkb Faktur,Pajak telat 1x (2021/Stnk 2025,Kelistrikan semua normal ,Sunroof normal,Elektrikal normal,Mesin sehat,Matic sehat ,Ac dingin ,Kaki enak,Km 142 rb,Siap pakai. ",
   },
@@ -39,6 +46,7 @@ const CARS_DATA = [
     harga: 145000000,
     status: "Siap Pakai",
     gambar: "assets/images/chevrolet.jpg",
+    galeri: ["assets/images/", "assets/images/", "assets/images/"],
     deskripsi:
       "Mobil keluarga paling bandel, interior bersih rapi, AC double blower dingin, siap pakai jalan jauh bersama keluarga.",
   },
@@ -53,6 +61,7 @@ const CARS_DATA = [
     harga: 78000000,
     status: "Harga Bajong",
     gambar: "assets/images/crv.jpg",
+    galeri: ["assets/images/", "assets/images/", "assets/images/"],
     deskripsi:
       "Bukan bekas taksi (asli tipe G pribadi), mesin sangat irit BBM, bodi mulus, kelistrikan normal semua.",
   },
